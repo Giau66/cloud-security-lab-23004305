@@ -1,3 +1,14 @@
+const ADMIN_CSP =
+  "default-src 'self'; " +
+  "script-src 'self'; " +
+  "style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com; " +
+  "img-src 'self' data: https://avatars.githubusercontent.com; " +
+  "font-src 'self' https://fonts.gstatic.com; " +
+  "object-src 'none'; " +
+  "base-uri 'self'; " +
+  "frame-ancestors 'none'; " +
+  "upgrade-insecure-requests";
+
 function getCookie(cookieHeader, name) {
   if (!cookieHeader) return null;
   const parts = cookieHeader.split(";");
@@ -6,7 +17,12 @@ function getCookie(cookieHeader, name) {
     if (idx === -1) continue;
     const k = part.slice(0, idx).trim();
     if (k === name) {
-      return decodeURIComponent(part.slice(idx + 1).trim());
+      const raw = part.slice(idx + 1).trim();
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
     }
   }
   return null;
@@ -21,56 +37,78 @@ function base64UrlDecode(str) {
   return bytes;
 }
 
-function timingSafeEqual(a, b) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
-  return diff === 0;
-}
-
 async function verifyJWT(token, secret) {
   if (!token || !secret) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
 
   const [hB64, pB64, sB64] = parts;
-  let header, payload;
   try {
-    header = JSON.parse(new TextDecoder().decode(base64UrlDecode(hB64)));
-    payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(pB64)));
+    const header = JSON.parse(new TextDecoder().decode(base64UrlDecode(hB64)));
+    const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(pB64)));
+
+    if (header?.alg !== "HS256" || header?.typ !== "JWT") return null;
+    if (!payload?.username || typeof payload?.exp !== "number") return null;
+
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.exp <= now) return null;
+
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+
+    const data = new TextEncoder().encode(`${hB64}.${pB64}`);
+    const sig = base64UrlDecode(sB64);
+    const ok = await crypto.subtle.verify("HMAC", key, sig, data);
+    return ok ? payload : null;
   } catch {
     return null;
   }
+}
 
-  if (header?.alg !== "HS256" || header?.typ !== "JWT") return null;
-  if (!payload?.username || typeof payload?.exp !== "number") return null;
-
-  const now = Math.floor(Date.now() / 1000);
-  if (payload.exp <= now) return null;
-
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["verify"]
-  );
-
-  const data = new TextEncoder().encode(`${hB64}.${pB64}`);
-  const sig = base64UrlDecode(sB64);
-  const ok = await crypto.subtle.verify("HMAC", key, sig, data);
-  return ok ? payload : null;
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function forbiddenResponse(username) {
-  const safeUser = String(username || "").replace(/[<>&"]/g, "");
+  const safeUser = escapeHtml(username);
   const html = `<!doctype html>
 <html lang="vi">
-<head><meta charset="utf-8"><title>403 Forbidden</title></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>403 Forbidden – Cloud Security Lab 2 (23004305)</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
 <body>
-  <h1>403 – Truy cập bị từ chối</h1>
-  <p>Tài khoản <strong>${safeUser}</strong> không nằm trong danh sách ALLOWED_USERS.</p>
-  <footer>Sinh viên thực hiện: Trang Sỉ Giàu – MSSV: 23004305</footer>
+  <header class="hero">
+    <div class="container">
+      <span class="badge">HTTP 403 Forbidden</span>
+      <h1>Truy cập bị từ chối (Authorization Failed)</h1>
+      <p>Danh tính đã được xác thực nhưng tài khoản không có quyền vào /admin</p>
+    </div>
+  </header>
+  <main class="container">
+    <section class="card">
+      <p>Tài khoản GitHub <strong>${safeUser}</strong> không nằm trong danh sách <code>ALLOWED_USERS</code>.</p>
+      <div class="actions">
+        <a class="btn btn-danger" href="/api/logout">Đăng xuất</a>
+        <a class="btn btn-secondary" href="/">Quay lại trang chủ</a>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <p>Sinh viên thực hiện: Trang Sỉ Giàu – MSSV: 23004305</p>
+  </footer>
 </body>
 </html>`;
   return new Response(html, {
@@ -99,6 +137,7 @@ function normalizePath(rawPathname) {
 function applyAdminHeaders(response) {
   const headers = new Headers(response.headers);
   headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
+  headers.set("Content-Security-Policy", ADMIN_CSP);
   headers.set("X-Frame-Options", "DENY");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
