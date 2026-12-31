@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Khu Vực Nội Bộ Admin – Trang Sỉ Giàu (23004305)</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <span class="badge">Đã xác thực & phân quyền (Authenticated & Authorized)</span>
+      <h1>Khu Vực Nội Bộ – Lab 02 (IAM & Zero Trust)</h1>
+      <p class="subtitle">Cloudflare Pages Functions Middleware + GitHub OAuth + JWT HS256</p>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="card">
+      <h2>Trạng thái truy cập thành công</h2>
+      <p>Yêu cầu của bạn đã vượt qua cả hai lớp kiểm soát truy cập tại máy chủ biên Cloudflare:</p>
+      <ul>
+        <li><strong>Authentication (AuthN):</strong> Đã xác thực qua GitHub OAuth và được cấp JWT Cookie (<code>cf_lab_session</code>).</li>
+        <li><strong>Authorization (AuthZ):</strong> Username GitHub của bạn có trong danh sách <code>ALLOWED_USERS</code>.</li>
+      </ul>
+      <div class="btn-group">
+        <a class="btn btn-danger" href="/api/logout">Đăng xuất (Xóa phiên JWT)</a>
+        <a class="btn btn-secondary" href="/">Quay lại trang chủ</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Thông tin tài liệu nội bộ</h2>
+      <p>Đây là khu vực chỉ dành cho sinh viên được cấp quyền thuộc dự án Cloud Security Lab 2 – Trang Sỉ Giàu (23004305).</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Sinh viên thực hiện: Trang Sỉ Giàu – MSSV: 23004305
+  </footer>
+</body>
+</html>
