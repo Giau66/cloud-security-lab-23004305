@@ -157,4 +157,57 @@ tbody tr:hover {
   .card {
     padding: 20px;
   }
+  .btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: opacity 0.2s ease;
+}
+
+.btn:hover {
+  opacity: 0.9;
+}
+
+.btn-primary {
+  background-color: #0b3c6c;
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background-color: #e5edf5;
+  color: #0b3c6c;
+}
+
+.btn-danger {
+  background-color: #c02626;
+  color: #ffffff;
+}
+
+.alert-box {
+  padding: 14px 16px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.site-footer {
+  text-align: center;
+  padding: 20px;
+  margin-top: 32px;
+  color: #4b5563;
+  font-size: 0.9rem;
+  border-top: 1px solid #e5e7eb;
+}
 }
