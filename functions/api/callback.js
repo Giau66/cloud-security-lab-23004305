@@ -82,29 +82,79 @@ export async function onRequest(context) {
   const cookieState = getCookie(request.headers.get("Cookie"), "oauth_state") || "";
 
   if (!stateParam || !cookieState || !timingSafeEqual(stateParam, cookieState)) {
-    return redirectWithClear(`${url.origin}/login.html?reason=invalid_state`); }  // 2. Kiểm tra mã code và biến môi trường const code = url.searchParams.get("code") \vert{}\vert{} ""; if (!code) { return redirectWithClear(`${url.origin}/login.html?reason=missing_code`);
+    return redirectWithClear(`${url.origin}/login.html?reason=invalid_state`);
+  }
+
+  // 2. Kiểm tra mã code và biến môi trường
+  const code = url.searchParams.get("code") || "";
+  if (!code) {
+    return redirectWithClear(`${url.origin}/login.html?reason=missing_code`);
   }
 
   if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.SESSION_SECRET) {
-    return redirectWithClear(`${url.origin}/login.html?reason=server_config_error`); }  try { // 3. Đổi code lấy access_token từ GitHub const tokenRes = await fetch("https://github.com/login/oauth/access_token", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json", }, body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code, redirect_uri: `${url.origin}/api/callback`,
+    return redirectWithClear(`${url.origin}/login.html?reason=server_config_error`);
+  }
+
+  try {
+    // 3. Đổi code lấy access_token từ GitHub
+    const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        client_id: env.GITHUB_CLIENT_ID,
+        client_secret: env.GITHUB_CLIENT_SECRET,
+        code,
+        redirect_uri: `${url.origin}/api/callback`,
       }),
     });
 
     if (!tokenRes.ok) {
-      return redirectWithClear(`${url.origin}/login.html?reason=oauth_failed`); }  const tokenData = await tokenRes.json(); if (!tokenData.access_token) { return redirectWithClear(`${url.origin}/login.html?reason=oauth_failed`);
+      return redirectWithClear(`${url.origin}/login.html?reason=oauth_failed`);
+    }
+
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) {
+      return redirectWithClear(`${url.origin}/login.html?reason=oauth_failed`);
     }
 
     // 4. Lấy thông tin username từ GitHub API
     const userRes = await fetch("https://api.github.com/user", {
       headers: {
-        Authorization: `Bearer ${tokenData.access_token}`, Accept: "application/vnd.github+json", "User-Agent": "cloud-security-lab-23004305", }, });  if (!userRes.ok) { return redirectWithClear(`${url.origin}/login.html?reason=oauth_failed`);
+        Authorization: `Bearer ${tokenData.access_token}`,
+        Accept: "application/vnd.github+json",
+        "User-Agent": "cloud-security-lab-23004305",
+      },
+    });
+
+    if (!userRes.ok) {
+      return redirectWithClear(`${url.origin}/login.html?reason=oauth_failed`);
     }
 
     const userData = await userRes.json();
     if (!userData?.login) {
-      return redirectWithClear(`${url.origin}/login.html?reason=oauth_failed`); }  // 5. Ký JWT HS256 (khớp với verifyJWT trong functions/_middleware.js) const now = Math.floor(Date.now() / 1000); const jwt = await signJWT( { username: userData.login, provider: "github", iat: now, exp: now + 3600, }, env.SESSION_SECRET );  const sessionCookie = `cf_lab_session=${jwt}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600`;
+      return redirectWithClear(`${url.origin}/login.html?reason=oauth_failed`);
+    }
+
+    // 5. Ký JWT HS256 (khớp với verifyJWT trong functions/_middleware.js)
+    const now = Math.floor(Date.now() / 1000);
+    const jwt = await signJWT(
+      {
+        username: userData.login,
+        provider: "github",
+        iat: now,
+        exp: now + 3600,
+      },
+      env.SESSION_SECRET
+    );
+
+    const sessionCookie = `cf_lab_session=${jwt}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600`;
 
     // 6. Chuyển vào /admin/ đồng thời xóa cookie oauth_state đã dùng
-    return redirectWithClear(`${url.origin}/admin/`, sessionCookie); } catch { return redirectWithClear(`${url.origin}/login.html?reason=oauth_failed`);
+    return redirectWithClear(`${url.origin}/admin/`, sessionCookie);
+  } catch {
+    return redirectWithClear(`${url.origin}/login.html?reason=oauth_failed`);
   }
 }
