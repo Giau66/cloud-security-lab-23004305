@@ -6,9 +6,8 @@
   <meta name="description" content="Cloud Security Lab Portfolio - Sinh viên Trang Sỉ Giàu (23004305) - Trang web tĩnh triển khai trên hạ tầng Cloudflare Pages (PaaS + Edge CDN).">
   <title>Cloud Security Lab Portfolio – Trang Sỉ Giàu</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="site-header">
@@ -23,7 +22,7 @@
   <main class="container main-content">
     <section class="card" aria-labelledby="members-heading">
       <h2 id="members-heading">1. Thông tin thành viên nhóm</h2>
-      <p class="note">Thông tin sinh viên thực hiện bài thực hành Lab 1 – Triển khai Website tĩnh &amp; Kiểm tra An toàn cơ bản.</p>
+      <p class="note">Thông tin sinh viên thực hiện bài thực hành An toàn Điện toán Đám mây – Triển khai Website tĩnh, Kiểm tra An toàn &amp; Kiểm soát truy cập (IAM / Zero Trust).</p>
 
       <div class="table-wrapper">
         <table>
@@ -70,11 +69,19 @@
         </article>
       </div>
     </section>
+
+    <section class="card" aria-labelledby="lab2-heading">
+      <h2 id="lab2-heading">3. Khu vực nội bộ – Lab Tuần 2 (IAM &amp; Zero Trust)</h2>
+      <p>Khu vực <code>/admin/</code> được bảo vệ bởi Cloudflare Pages Functions Middleware kết hợp xác thực GitHub OAuth 2.0 và chính sách phân quyền <code>ALLOWED_USERS</code>.</p>
+      <div class="btn-group">
+        <a class="btn btn-primary" href="/admin/">Truy cập khu vực nội bộ (/admin/)</a>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="container">
-      <p>Lab 1 – An toàn Điện toán Đám mây &bull; Trang Sỉ Giàu (23004305) &bull; Triển khai tự động (CI/CD) qua GitHub &amp; Cloudflare Pages</p>
+      <p>An toàn Điện toán Đám mây (Lab 1 &amp; Lab 2) &bull; Sinh viên: Trang Sỉ Giàu – MSSV: 23004305 &bull; Triển khai tự động (CI/CD) qua GitHub &amp; Cloudflare Pages</p>
     </div>
   </footer>
 </body>
